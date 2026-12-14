@@ -10,6 +10,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * Accès aux paniers en base.
+ *
  * @extends ServiceEntityRepository<Cart>
  */
 class CartRepository extends ServiceEntityRepository
@@ -19,6 +21,9 @@ class CartRepository extends ServiceEntityRepository
         parent::__construct($registry, Cart::class);
     }
 
+    /**
+     * Retourne le panier de l'utilisateur, ou null s'il n'en a pas encore.
+     */
     public function findOneByUser(User $user): ?Cart
     {
         return $this->findOneBy(['user' => $user]);

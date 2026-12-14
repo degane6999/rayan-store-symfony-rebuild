@@ -10,10 +10,21 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Commande passée par un client (table « order »).
+ *
+ * Le statut suit une machine à états : seules les transitions déclarées dans
+ * TRANSITIONS sont autorisées. Cycle normal :
+ * pending → confirmed (payée) → preparing → shipped → delivered.
+ * L'annulation n'est possible qu'avant la préparation.
+ *
+ * Le nom de table est entre backticks car ORDER est un mot réservé SQL.
+ */
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: '`order`')]
 class Order
 {
+    // Statuts possibles d'une commande.
     public const STATUS_PENDING = 'pending';
     public const STATUS_CONFIRMED = 'confirmed';
     public const STATUS_PREPARING = 'preparing';
@@ -21,6 +32,9 @@ class Order
     public const STATUS_DELIVERED = 'delivered';
     public const STATUS_CANCELLED = 'cancelled';
 
+    /**
+     * Pour chaque statut, la liste des statuts vers lesquels on peut passer.
+     */
     private const TRANSITIONS = [
         self::STATUS_PENDING => [self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
         self::STATUS_CONFIRMED => [self::STATUS_PREPARING, self::STATUS_CANCELLED],
@@ -35,6 +49,9 @@ class Order
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Numéro lisible affiché au client (ex. CMD-20261028-A1B2C3D4).
+     */
     #[ORM\Column(length: 36, unique: true)]
     private string $orderNumber;
 
@@ -42,17 +59,28 @@ class Order
     #[ORM\JoinColumn(nullable: false)]
     private User $user;
 
-    /** @var Collection<int, OrderItem> */
+    /**
+     * Lignes de la commande.
+     *
+     * @var Collection<int, OrderItem>
+     */
     #[ORM\OneToMany(mappedBy: 'order', targetEntity: OrderItem::class, cascade: ['persist'])]
     private Collection $items;
 
+    /**
+     * Montant total TTC, stocké en DECIMAL(10,2) sous forme de chaîne.
+     */
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
     private string $totalAmount = '0.00';
 
     #[ORM\Column(length: 20)]
     private string $status = self::STATUS_PENDING;
 
-    /** @var array<string,string> */
+    /**
+     * Adresse de livraison, copiée au moment de la commande (stockée en JSON).
+     *
+     * @var array<string,string>
+     */
     #[ORM\Column(type: Types::JSON)]
     private array $shippingAddress;
 
@@ -118,12 +146,17 @@ class Order
         return $this->status;
     }
 
+    /**
+     * Indique si la commande peut passer du statut actuel à $newStatus.
+     */
     public function canTransitionTo(string $newStatus): bool
     {
         return in_array($newStatus, self::TRANSITIONS[$this->status] ?? [], true);
     }
 
     /**
+     * Change le statut en respectant la machine à états.
+     *
      * @throws \DomainException if the transition isn't legal from the current status
      */
     public function transitionTo(string $newStatus): void
@@ -134,6 +167,9 @@ class Order
         $this->status = $newStatus;
     }
 
+    /**
+     * Une commande est annulable tant que la transition vers « cancelled » est permise.
+     */
     public function isCancellable(): bool
     {
         return $this->canTransitionTo(self::STATUS_CANCELLED);

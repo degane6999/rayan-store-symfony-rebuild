@@ -11,6 +11,9 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Produit du catalogue (table « product »).
+ */
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 class Product
 {
@@ -22,6 +25,9 @@ class Product
     #[ORM\Column(length: 180)]
     private string $name;
 
+    /**
+     * Identifiant lisible utilisé dans l'URL de la fiche produit, unique.
+     */
     #[ORM\Column(length: 200, unique: true)]
     private string $slug;
 
@@ -32,6 +38,9 @@ class Product
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
     private string $price;
 
+    /**
+     * Nombre d'unités disponibles à la vente.
+     */
     #[ORM\Column(type: Types::INTEGER)]
     private int $stock;
 
@@ -42,6 +51,9 @@ class Product
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * Marque du produit (chaîne vide si non renseignée).
+     */
     #[ORM\Column(length: 80, options: ['default' => ''])]
     private string $brand = '';
 
@@ -56,7 +68,11 @@ class Product
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $imagePath = null;
 
-    /** @var Collection<int, Review> */
+    /**
+     * Avis laissés par les clients sur ce produit.
+     *
+     * @var Collection<int, Review>
+     */
     #[ORM\OneToMany(mappedBy: 'product', targetEntity: Review::class)]
     private Collection $reviews;
 
@@ -132,6 +148,11 @@ class Product
         return $this->stock;
     }
 
+    /**
+     * Fixe le stock (utilisé par le formulaire vendeur).
+     *
+     * @throws \InvalidArgumentException si le stock est négatif
+     */
     public function setStock(int $stock): void
     {
         if ($stock < 0) {
@@ -156,6 +177,9 @@ class Product
         $this->stock -= $quantity;
     }
 
+    /**
+     * Remet des unités en stock (annulation de commande).
+     */
     public function restoreStock(int $quantity): void
     {
         $this->stock += $quantity;
@@ -214,6 +238,9 @@ class Product
         return $this->category;
     }
 
+    /**
+     * Note moyenne des avis arrondie à 0,1 près, ou null s'il n'y a aucun avis.
+     */
     public function getAverageRating(): ?float
     {
         if ($this->reviews->isEmpty()) {
@@ -227,6 +254,9 @@ class Product
         return round($sum / $this->reviews->count(), 1);
     }
 
+    /**
+     * Nombre d'avis reçus.
+     */
     public function getReviewCount(): int
     {
         return $this->reviews->count();

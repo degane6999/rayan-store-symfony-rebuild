@@ -19,6 +19,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 class PaymentController extends AbstractController
 {
+    /**
+     * Affiche la page de paiement d'une commande en attente.
+     */
     #[Route('/commande/{orderNumber}/paiement', name: 'app_order_payment', methods: ['GET'])]
     public function show(string $orderNumber, OrderRepository $orders): Response
     {
@@ -35,6 +38,9 @@ class PaymentController extends AbstractController
         return $this->render('payment/index.html.twig', ['order' => $order]);
     }
 
+    /**
+     * Traite la soumission du formulaire de paiement (simulé) puis redirige vers la confirmation.
+     */
     #[Route('/commande/{orderNumber}/paiement', name: 'app_order_pay', methods: ['POST'])]
     public function pay(string $orderNumber, Request $request, OrderRepository $orders, PaymentService $payments): Response
     {

@@ -7,6 +7,12 @@ namespace App\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Ligne de commande (table « order_item »).
+ *
+ * Le nom et le prix du produit sont copiés (« snapshot ») au moment de l'achat :
+ * si le vendeur modifie ensuite le produit, l'historique de la commande reste exact.
+ */
 #[ORM\Entity]
 class OrderItem
 {
@@ -23,9 +29,15 @@ class OrderItem
     #[ORM\JoinColumn(nullable: false)]
     private Product $product;
 
+    /**
+     * Nom du produit au moment de l'achat.
+     */
     #[ORM\Column(length: 180)]
     private string $productNameSnapshot;
 
+    /**
+     * Prix unitaire au moment de l'achat (DECIMAL(10,2)).
+     */
     #[ORM\Column(type: Types::DECIMAL, precision: 10, scale: 2)]
     private string $unitPriceSnapshot;
 
@@ -71,6 +83,9 @@ class OrderItem
         return $this->quantity;
     }
 
+    /**
+     * Total de la ligne en centimes (prix figé × quantité).
+     */
     public function getLineTotalCents(): int
     {
         return \App\Util\Money::multiply($this->unitPriceSnapshot, $this->quantity);

@@ -17,6 +17,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  */
 class OrderVoter extends Voter
 {
+    // Actions contrôlées par ce voter (utilisées avec isGranted()/denyAccessUnlessGranted()).
     public const VIEW = 'ORDER_VIEW';
     public const CANCEL = 'ORDER_CANCEL';
     public const PAY = 'ORDER_PAY';
@@ -25,11 +26,17 @@ class OrderVoter extends Voter
     {
     }
 
+    /**
+     * Ce voter ne se prononce que sur ses propres attributs appliqués à une commande.
+     */
     protected function supports(string $attribute, mixed $subject): bool
     {
         return in_array($attribute, [self::VIEW, self::CANCEL, self::PAY], true) && $subject instanceof Order;
     }
 
+    /**
+     * Décide si l'utilisateur connecté a le droit d'effectuer l'action sur la commande.
+     */
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
         // L'administrateur peut consulter et annuler, mais seul le client paie sa commande.
@@ -44,6 +51,7 @@ class OrderVoter extends Voter
 
         /** @var Order $order */
         $order = $subject;
+        // La commande doit appartenir à l'utilisateur connecté.
         if ($order->getUser()->getId() !== $user->getId()) {
             return false;
         }

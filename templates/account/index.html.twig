@@ -9,6 +9,10 @@
         <p><span class="text-gray-500">Membre depuis :</span> {{ user.createdAt|date('d/m/Y') }}</p>
     </div>
 
+    {#
+       Droits RGPD : export des données en JSON et suppression du compte.
+       La suppression passe par un POST protégé par CSRF, avec une confirmation JavaScript.
+    #}
     <div class="flex gap-4">
         <a href="{{ path('app_account_export') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-800 text-sm font-medium rounded-lg">Exporter mes données (RGPD)</a>
         <form method="post" action="{{ path('app_account_delete') }}" onsubmit="return confirm('Confirmer la suppression de votre compte ?');">

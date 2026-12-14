@@ -15,6 +15,12 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
+/**
+ * Commande console qui remplit la base avec des données de démonstration.
+ *
+ * Lancement : php bin/console app:seed
+ * ATTENTION : elle VIDE d'abord toutes les tables (TRUNCATE), à ne jamais lancer en production.
+ */
 #[AsCommand(name: 'app:seed', description: 'Seed the database with demo data (idempotent-ish: clears and re-creates).')]
 class SeedCommand extends Command
 {
@@ -27,15 +33,21 @@ class SeedCommand extends Command
         parent::__construct();
     }
 
+    /**
+     * Point d'entrée de la commande : vide les tables puis crée catégories, produits et utilisateurs.
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $conn = $this->em->getConnection();
+        // Désactive temporairement les clés étrangères : sinon MariaDB refuse de vider
+        // une table encore référencée par une autre (ex. product par order_item).
         $conn->executeStatement('SET FOREIGN_KEY_CHECKS=0');
         foreach (['review', 'order_item', '`order`', 'cart_item', 'cart', 'product', 'category', '`user`'] as $table) {
             $conn->executeStatement('TRUNCATE TABLE '.$table);
         }
         $conn->executeStatement('SET FOREIGN_KEY_CHECKS=1');
 
+        // Catégories : nom affiché => slug.
         $categoriesData = [
             'Smartphones' => 'smartphones',
             'Ordinateurs' => 'ordinateurs',
@@ -73,6 +85,7 @@ class SeedCommand extends Command
             $this->em->persist($product);
         }
 
+        // Comptes de démonstration, un par rôle : [email, prénom, nom, mot de passe, rôles].
         $demoUsers = [
             ['demo@rayan.store', 'Demo', 'Client', 'password123', [User::ROLE_USER]],
             ['vendeur@rayan.store', 'Vendeur', 'Demo', 'password123', [User::ROLE_SELLER]],
@@ -86,6 +99,7 @@ class SeedCommand extends Command
             $this->em->persist($user);
         }
 
+        // Un seul flush à la fin : toutes les insertions partent en base d'un coup.
         $this->em->flush();
 
         $output->writeln('<info>Seed terminé : 5 catégories, 10 produits, 3 utilisateurs (mot de passe: password123).</info>');

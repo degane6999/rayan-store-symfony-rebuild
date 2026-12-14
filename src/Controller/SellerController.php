@@ -17,10 +17,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * Espace vendeur : gestion du catalogue (routes /seller, réservées à ROLE_SELLER).
+ */
 #[Route('/seller')]
 #[IsGranted('ROLE_SELLER')]
 class SellerController extends AbstractController
 {
+    /**
+     * Tableau de bord vendeur : liste des 50 derniers produits.
+     */
     #[Route('', name: 'app_seller_dashboard', methods: ['GET'])]
     public function dashboard(ProductRepository $products): Response
     {
@@ -29,6 +35,9 @@ class SellerController extends AbstractController
         ]);
     }
 
+    /**
+     * Création d'un nouveau produit via ProductType.
+     */
     #[Route('/produits/nouveau', name: 'app_seller_product_new', methods: ['GET', 'POST'])]
     public function newProduct(
         Request $request,
@@ -40,12 +49,15 @@ class SellerController extends AbstractController
         if (null === $firstCategory) {
             throw new \LogicException('Cannot create a product: no category exists yet. Seed at least one category first.');
         }
+        // Produit « vide » servant de support au formulaire : son constructeur exige
+        // une catégorie et un slug, d'où ces valeurs provisoires remplacées à l'enregistrement.
         $product = new Product('', 'temp-'.bin2hex(random_bytes(4)), '', '0.00', 0, $firstCategory);
 
         $form = $formFactory->create(ProductType::class, $product);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // Suffixe aléatoire pour garantir l'unicité si deux produits ont le même nom.
             $slug = $slugger->slugify($product->getName()).'-'.substr(bin2hex(random_bytes(3)), 0, 6);
             $product->setSlug($slug);
 

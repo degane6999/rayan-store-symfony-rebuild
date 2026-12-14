@@ -10,11 +10,18 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
+/**
+ * Compte utilisateur (table « user »).
+ *
+ * Implémente les interfaces de sécurité de Symfony : l'email sert d'identifiant
+ * de connexion et le mot de passe est stocké haché (jamais en clair).
+ */
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'uniq_user_email', columns: ['email'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
+    // Rôles : client (par défaut), vendeur (gère le catalogue), administrateur.
     public const ROLE_USER = 'ROLE_USER';
     public const ROLE_SELLER = 'ROLE_SELLER';
     public const ROLE_ADMIN = 'ROLE_ADMIN';
@@ -24,6 +31,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Adresse email, normalisée en minuscules ; unique (voir UniqueConstraint).
+     */
     #[ORM\Column(length: 180)]
     private string $email;
 
@@ -31,6 +41,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private array $roles = [];
 
+    /**
+     * Mot de passe haché par le PasswordHasher de Symfony.
+     */
     #[ORM\Column]
     private string $password;
 
@@ -43,6 +56,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * Vrai si le compte a été supprimé et ses données personnelles effacées (RGPD).
+     */
     #[ORM\Column(type: Types::BOOLEAN)]
     private bool $anonymized = false;
 
@@ -65,6 +81,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
+    /**
+     * Identifiant utilisé par Symfony Security pour retrouver l'utilisateur : son email.
+     */
     public function getUserIdentifier(): string
     {
         if ('' === $this->email) {
@@ -74,7 +93,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->email;
     }
 
-    /** @return list<string> */
+    /**
+     * Rôles de l'utilisateur ; ROLE_USER est toujours ajouté pour garantir l'accès de base.
+     *
+     * @return list<string>
+     */
     public function getRoles(): array
     {
         $roles = $this->roles;
@@ -96,6 +119,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->password;
     }
 
+    /**
+     * Attend un mot de passe DÉJÀ haché, jamais le mot de passe en clair.
+     */
     public function setPassword(string $hashedPassword): static
     {
         $this->password = $hashedPassword;
@@ -103,6 +129,9 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
+    /**
+     * Aucune donnée sensible temporaire (ex. mot de passe en clair) n'est conservée sur l'objet : rien à effacer.
+     */
     public function eraseCredentials(): void
     {
     }

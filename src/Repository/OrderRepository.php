@@ -11,6 +11,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * Accès aux commandes en base, avec quelques requêtes dédiées.
+ *
  * @extends ServiceEntityRepository<Order>
  */
 class OrderRepository extends ServiceEntityRepository
@@ -20,12 +22,19 @@ class OrderRepository extends ServiceEntityRepository
         parent::__construct($registry, Order::class);
     }
 
-    /** @return Order[] */
+    /**
+     * Commandes d'un utilisateur, de la plus récente à la plus ancienne.
+     *
+     * @return Order[]
+     */
     public function findByUser(User $user): array
     {
         return $this->findBy(['user' => $user], ['createdAt' => 'DESC']);
     }
 
+    /**
+     * Retrouve une commande par son numéro lisible (ex. CMD-20261028-A1B2C3D4).
+     */
     public function findOneByOrderNumber(string $orderNumber): ?Order
     {
         return $this->findOneBy(['orderNumber' => $orderNumber]);
@@ -43,6 +52,7 @@ class OrderRepository extends ServiceEntityRepository
             ->where('o.user = :user')
             ->andWhere('oi.product = :product')
             ->andWhere('o.status NOT IN (:excluded)')
+            // Paramètres liés : aucune valeur n'est concaténée dans la requête (protection contre l'injection SQL).
             ->setParameter('user', $user)
             ->setParameter('product', $product)
             ->setParameter('excluded', [Order::STATUS_PENDING, Order::STATUS_CANCELLED])
@@ -52,7 +62,11 @@ class OrderRepository extends ServiceEntityRepository
         return $count > 0;
     }
 
-    /** @return array{orders: int, revenue_cents: int} */
+    /**
+     * Statistiques globales pour le tableau de bord : nombre de commandes et chiffre d'affaires (hors annulées).
+     *
+     * @return array{orders: int, revenue_cents: int}
+     */
     public function stats(): array
     {
         $rows = $this->createQueryBuilder('o')

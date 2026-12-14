@@ -13,8 +13,14 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
+/**
+ * Formulaire d'inscription d'un nouvel utilisateur.
+ */
 class RegistrationFormType extends AbstractType
 {
+    /**
+     * Déclare les champs : prénom, nom, email et mot de passe (saisi deux fois).
+     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -27,6 +33,8 @@ class RegistrationFormType extends AbstractType
             ->add('email', EmailType::class, [
                 'constraints' => [new NotBlank()],
             ])
+            // « mapped: false » : le mot de passe en clair n'est jamais écrit dans l'entité User,
+            // le contrôleur le hache avant de l'enregistrer.
             ->add('plainPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
                 'mapped' => false,

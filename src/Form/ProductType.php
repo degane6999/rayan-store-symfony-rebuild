@@ -19,8 +19,14 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Positive;
 use Symfony\Component\Validator\Constraints\PositiveOrZero;
 
+/**
+ * Formulaire de création / modification d'un produit (espace vendeur).
+ */
 class ProductType extends AbstractType
 {
+    /**
+     * Déclare les champs du formulaire et leurs contraintes de validation.
+     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
@@ -63,6 +69,11 @@ class ProductType extends AbstractType
         ));
     }
 
+    /**
+     * Le formulaire remplit directement un objet Product.
+     *
+     * allow_extra_fields évite une erreur si le template envoie des champs supplémentaires.
+     */
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults(['data_class' => \App\Entity\Product::class, 'allow_extra_fields' => true]);

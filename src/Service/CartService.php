@@ -10,6 +10,13 @@ use App\Entity\User;
 use App\Repository\CartRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
+/**
+ * Gestion du panier de l'utilisateur connecté.
+ *
+ * Chaque utilisateur possède au plus un panier (relation OneToOne), créé à la
+ * volée lors du premier ajout. Les modifications sont enregistrées en base
+ * immédiatement via flush().
+ */
 class CartService
 {
     public function __construct(
@@ -19,6 +26,9 @@ class CartService
     ) {
     }
 
+    /**
+     * Retourne le panier de l'utilisateur, en le créant s'il n'existe pas encore.
+     */
     public function getOrCreateCartForUser(User $user): Cart
     {
         $cart = $this->carts->findOneByUser($user);
@@ -31,6 +41,15 @@ class CartService
         return $cart;
     }
 
+    /**
+     * Ajoute un produit au panier (ou augmente sa quantité s'il y est déjà).
+     *
+     * Le stock est vérifié dès l'ajout pour prévenir l'utilisateur au plus tôt ;
+     * la vérification définitive (avec verrou) est refaite au moment de la commande.
+     *
+     * @throws \InvalidArgumentException si la quantité n'est pas positive
+     * @throws \App\Exception\OutOfStockException si le stock est insuffisant
+     */
     public function addToCart(User $user, Product $product, int $quantity): Cart
     {
         if ($quantity <= 0) {
@@ -44,6 +63,12 @@ class CartService
         return $cart;
     }
 
+    /**
+     * Retire une ligne du panier à partir de son identifiant.
+     *
+     * On cherche la ligne dans le panier de l'utilisateur lui-même : impossible
+     * ainsi de supprimer une ligne appartenant au panier de quelqu'un d'autre.
+     */
     public function removeFromCart(Cart $cart, int $cartItemId): void
     {
         foreach ($cart->getItems() as $item) {
@@ -56,6 +81,9 @@ class CartService
         }
     }
 
+    /**
+     * Modifie la quantité d'une ligne du panier ; une quantité ≤ 0 supprime la ligne.
+     */
     public function updateQuantity(Cart $cart, int $cartItemId, int $quantity): void
     {
         foreach ($cart->getItems() as $item) {

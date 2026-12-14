@@ -1,3 +1,8 @@
+{#
+   Affiche les messages flash ajoutés par les contrôleurs avec addFlash().
+   Ils ne s'affichent qu'une fois : Symfony les supprime dès qu'ils sont lus.
+   Vert pour « success », rouge pour tout le reste (ex. « error »).
+#}
 {% for type, messages in app.flashes %}
     {% for message in messages %}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">

@@ -4,6 +4,7 @@
 <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <h1 class="text-2xl font-bold font-display mb-6">Finaliser la commande</h1>
 
+    {# Récapitulatif du panier. #}
     <div class="bg-white rounded-2xl border border-gray-100 p-4 mb-6">
         {% for item in cart.items %}
             <div class="flex justify-between text-sm py-1">
@@ -17,6 +18,10 @@
         </div>
     </div>
 
+    {#
+       Formulaire d'adresse (ShippingType). form_start/form_end ajoutent automatiquement
+       la balise <form> et le jeton CSRF.
+    #}
     {{ form_start(form, {attr: {class: 'space-y-4'}}) }}
         <div>{{ form_label(form.fullName, 'Nom complet') }}{{ form_widget(form.fullName, {attr: {class: 'w-full px-3 py-2 border border-gray-200 rounded-lg'}}) }}</div>
         <div>{{ form_label(form.address, 'Adresse') }}{{ form_widget(form.address, {attr: {class: 'w-full px-3 py-2 border border-gray-200 rounded-lg'}}) }}</div>

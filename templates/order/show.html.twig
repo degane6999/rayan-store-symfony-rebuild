@@ -6,6 +6,7 @@
     <p class="text-sm text-gray-500 mb-6">Statut : <span class="font-medium">{{ order.status }}</span></p>
 
     <div class="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100 mb-6">
+        {# Nom et prix figés au moment de l'achat (snapshot), pas ceux du produit actuel. #}
         {% for item in order.items %}
             <div class="flex justify-between p-4 text-sm">
                 <span>{{ item.productNameSnapshot }} × {{ item.quantity }}</span>
@@ -15,11 +16,13 @@
     </div>
     <p class="text-xl font-bold mb-6">Total : {{ order.totalAmount|number_format }} €</p>
 
+    {# order.paid appelle Order::isPaid() (Twig essaie get…, is…, has… automatiquement). #}
     {% if order.paid %}
         <p class="text-sm text-gray-500 mb-6">Payée le {{ order.paidAt|date('d/m/Y à H:i') }} — référence {{ order.paymentReference }}</p>
     {% endif %}
 
     <div class="flex items-center gap-3">
+    {# Boutons affichés selon le statut ; les droits sont revérifiés côté serveur par OrderVoter. #}
     {% if order.payable %}
         <a href="{{ path('app_order_payment', {orderNumber: order.orderNumber}) }}" class="px-4 py-2 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700">Payer la commande</a>
     {% endif %}

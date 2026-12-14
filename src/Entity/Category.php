@@ -9,6 +9,9 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Catégorie de produits (ex. « Audio », « Informatique »).
+ */
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 class Category
 {
@@ -20,10 +23,17 @@ class Category
     #[ORM\Column(length: 100)]
     private string $name;
 
+    /**
+     * Version URL du nom (ex. « audio »), unique.
+     */
     #[ORM\Column(length: 120, unique: true)]
     private string $slug;
 
-    /** @var Collection<int, Product> */
+    /**
+     * Produits rattachés à cette catégorie.
+     *
+     * @var Collection<int, Product>
+     */
     #[ORM\OneToMany(mappedBy: 'category', targetEntity: Product::class)]
     private Collection $products;
 

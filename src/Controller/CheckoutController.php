@@ -17,11 +17,20 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * Validation de la commande : saisie de l'adresse, création de la commande, page de confirmation.
+ */
 #[IsGranted('ROLE_USER')]
 class CheckoutController extends AbstractController
 {
     use AuthenticatedUserTrait;
 
+    /**
+     * Étape « adresse de livraison » puis création de la commande.
+     *
+     * En GET on affiche le formulaire ; en POST valide, OrderService crée la
+     * commande et l'utilisateur est redirigé vers le paiement.
+     */
     #[Route('/checkout', name: 'app_checkout', methods: ['GET', 'POST'])]
     public function checkout(
         Request $request,
@@ -30,6 +39,7 @@ class CheckoutController extends AbstractController
         OrderService $orderService,
     ): Response {
         $cart = $carts->findOneByUser($this->getAppUser());
+        // Inutile d'aller plus loin si le panier est vide.
         if (!$cart || $cart->getItems()->isEmpty()) {
             $this->addFlash('error', 'Votre panier est vide.');
 
@@ -67,10 +77,14 @@ class CheckoutController extends AbstractController
         ]);
     }
 
+    /**
+     * Page de confirmation affichée après un paiement réussi.
+     */
     #[Route('/commande/confirmation/{orderNumber}', name: 'app_order_confirmation', methods: ['GET'])]
     public function confirmation(string $orderNumber, \App\Repository\OrderRepository $orders): Response
     {
         $order = $orders->findOneByOrderNumber($orderNumber);
+        // 404 aussi pour la commande d'un autre client : on ne révèle pas qu'elle existe.
         if (!$order || $order->getUser()->getId() !== $this->getAppUser()->getId()) {
             throw $this->createNotFoundException();
         }

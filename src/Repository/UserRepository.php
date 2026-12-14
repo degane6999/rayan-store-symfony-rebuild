@@ -9,6 +9,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * Accès aux utilisateurs en base.
+ *
  * @extends ServiceEntityRepository<User>
  */
 class UserRepository extends ServiceEntityRepository
@@ -18,6 +20,9 @@ class UserRepository extends ServiceEntityRepository
         parent::__construct($registry, User::class);
     }
 
+    /**
+     * Retrouve un utilisateur par email (normalisé en minuscules, comme à l'inscription).
+     */
     public function findOneByEmail(string $email): ?User
     {
         return $this->findOneBy(['email' => strtolower(trim($email))]);

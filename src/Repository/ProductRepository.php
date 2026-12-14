@@ -10,6 +10,8 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
+ * Accès aux produits en base : recherche, filtres par catégorie, nouveautés.
+ *
  * @extends ServiceEntityRepository<Product>
  */
 class ProductRepository extends ServiceEntityRepository
@@ -19,20 +21,32 @@ class ProductRepository extends ServiceEntityRepository
         parent::__construct($registry, Product::class);
     }
 
+    /**
+     * Retrouve un produit à partir de son slug (URL de la fiche produit).
+     */
     public function findOneBySlug(string $slug): ?Product
     {
         return $this->findOneBy(['slug' => $slug]);
     }
 
-    /** @return Product[] */
+    /**
+     * Produits d'une catégorie, du plus récent au plus ancien.
+     *
+     * @return Product[]
+     */
     public function findByCategory(Category $category): array
     {
         return $this->findBy(['category' => $category], ['createdAt' => 'DESC']);
     }
 
-    /** @return Product[] */
+    /**
+     * Recherche plein texte simple (nom ou description), insensible à la casse, limitée à 50 résultats.
+     *
+     * @return Product[]
+     */
     public function search(string $query): array
     {
+        // Échappe % et _ : saisis par l'utilisateur, ils seraient sinon interprétés comme jokers par LIKE.
         $escaped = addcslashes(trim($query), '%_\\');
 
         return $this->createQueryBuilder('p')
@@ -45,7 +59,11 @@ class ProductRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** @return Product[] */
+    /**
+     * Derniers produits ajoutés (affichés sur la page d'accueil).
+     *
+     * @return Product[]
+     */
     public function findLatest(int $limit = 8): array
     {
         return $this->createQueryBuilder('p')

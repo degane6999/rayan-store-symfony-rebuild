@@ -47,10 +47,22 @@ class OrderService
     ) {
     }
 
-    /** @param array<string,string> $shippingAddress */
+    /**
+     * Transforme le panier de l'utilisateur en commande.
+     *
+     * Tout se passe dans une seule transaction : verrouillage des produits,
+     * contrôle du stock, décrément du stock, création de la commande et vidage
+     * du panier. Si une étape échoue, tout est annulé (rollback).
+     *
+     * @param array<string,string> $shippingAddress adresse de livraison saisie au checkout
+     *
+     * @throws EmptyCartException  si le panier est vide
+     * @throws OutOfStockException si un produit n'a plus assez de stock
+     */
     public function placeOrder(User $user, array $shippingAddress): Order
     {
         $connection = $this->em->getConnection();
+        // Début de la transaction : rien n'est définitif avant le commit().
         $connection->beginTransaction();
 
         try {
@@ -61,34 +73,41 @@ class OrderService
 
             /** @var CartItem[] $lines */
             $lines = $cart->getItems()->toArray();
+            // Tri des lignes par ID produit croissant : ordre de verrouillage identique pour tous (anti-deadlock).
             usort(
                 $lines,
                 static fn (CartItem $a, CartItem $b): int => $a->getProduct()->getId() <=> $b->getProduct()->getId()
             );
 
+            // Étape 1 : verrou SELECT ... FOR UPDATE sur chaque produit (relit aussi le stock à jour).
             foreach ($lines as $line) {
                 $this->em->refresh($line->getProduct(), LockMode::PESSIMISTIC_WRITE);
             }
 
+            // Étape 2 : vérification du stock de toutes les lignes avant de modifier quoi que ce soit.
             foreach ($lines as $line) {
                 $this->stock->assertAvailable($line->getProduct(), $line->getQuantity());
             }
 
+            // Étape 3 : création de la commande, décrément du stock et calcul du total en centimes.
             $order = new Order($user, $this->slugger->generateOrderNumber(), $shippingAddress);
             $totalCents = 0;
             foreach ($lines as $line) {
                 $product = $line->getProduct();
                 $this->stock->decrement($product, $line->getQuantity());
+                // L'OrderItem fige le nom et le prix du produit au moment de l'achat.
                 $order->addItem(new \App\Entity\OrderItem($order, $product, $line->getQuantity()));
                 $totalCents += Money::multiply($product->getPrice(), $line->getQuantity());
             }
             $order->setTotalAmount(Money::fromCents($totalCents));
 
+            // Étape 4 : enregistrement de la commande, vidage du panier puis validation.
             $this->em->persist($order);
             $cart->clear();
             $this->em->flush();
             $connection->commit();
         } catch (EmptyCartException|OutOfStockException $e) {
+            // Erreur métier attendue : on annule et on laisse le contrôleur afficher le message.
             $connection->rollBack();
             throw $e;
         } catch (\Throwable $e) {
@@ -100,11 +119,20 @@ class OrderService
             throw $e;
         }
 
+        // L'email part après le commit : la commande existe réellement en base.
         $this->emails->sendOrderConfirmation($order);
 
         return $order;
     }
 
+    /**
+     * Annule une commande et remet les quantités en stock.
+     *
+     * Même principe que placeOrder() : transaction + verrou sur chaque produit
+     * pour que la remise en stock ne se mélange pas avec un achat simultané.
+     *
+     * @throws \DomainException si la commande n'est plus annulable (déjà expédiée…)
+     */
     public function cancel(Order $order): void
     {
         if (!$order->isCancellable()) {
@@ -127,6 +155,11 @@ class OrderService
         }
     }
 
+    /**
+     * Fait avancer une commande dans son cycle de vie (ex. preparing → shipped).
+     *
+     * La règle de transition est vérifiée par Order::transitionTo().
+     */
     public function updateStatus(Order $order, string $newStatus): void
     {
         $order->transitionTo($newStatus);

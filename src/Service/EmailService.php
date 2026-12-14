@@ -10,6 +10,12 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
+/**
+ * Envoi des emails transactionnels (confirmation de commande, vérification d'adresse).
+ *
+ * Les échecs d'envoi sont journalisés mais jamais propagés : un problème de
+ * serveur mail ne doit pas faire échouer l'action de l'utilisateur.
+ */
 class EmailService
 {
     public function __construct(
@@ -19,6 +25,9 @@ class EmailService
     ) {
     }
 
+    /**
+     * Envoie au client l'email de confirmation de sa commande (numéro et total).
+     */
     public function sendOrderConfirmation(Order $order): void
     {
         $email = (new Email())
@@ -43,6 +52,9 @@ class EmailService
         }
     }
 
+    /**
+     * Envoie à l'utilisateur le code permettant de vérifier son adresse email.
+     */
     public function sendVerificationEmail(User $user, string $token): void
     {
         $email = (new Email())

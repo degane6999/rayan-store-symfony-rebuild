@@ -4,6 +4,7 @@
 <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
     <h1 class="text-2xl font-bold font-display mb-6">Mon panier</h1>
 
+    {# Panier vide : simple lien vers le catalogue. #}
     {% if cart.items|length == 0 %}
         <p class="text-gray-500">Votre panier est vide.</p>
         <a href="{{ path('app_catalog') }}" class="text-blue-600 font-medium">Voir le catalogue &rarr;</a>
@@ -16,6 +17,7 @@
                         <p class="text-sm text-gray-500">{{ item.product.price|number_format }} € × {{ item.quantity }}</p>
                     </div>
                     <div class="flex items-center gap-3">
+                        {# Changer la quantité soumet le formulaire automatiquement (onchange) ; 0 retire la ligne. #}
                         <form method="post" action="{{ path('app_cart_update', {id: item.id}) }}" class="flex items-center gap-2">
                             <input type="hidden" name="_token" value="{{ csrf_token('cart-update-' ~ item.id) }}">
                             <input type="number" name="quantity" value="{{ item.quantity }}" min="0" class="w-16 px-2 py-1 border border-gray-200 rounded-lg text-sm" onchange="this.form.submit()">
@@ -29,6 +31,7 @@
             {% endfor %}
         </div>
         <div class="flex items-center justify-between mt-6">
+            {# Le total est calculé en centimes côté PHP, puis divisé par 100 pour l'affichage. #}
             <span class="text-xl font-bold">Total : {{ (cart.totalCents / 100)|number_format }} €</span>
             <a href="{{ path('app_checkout') }}" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors">Passer commande</a>
         </div>

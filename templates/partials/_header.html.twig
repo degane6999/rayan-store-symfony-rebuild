@@ -1,3 +1,4 @@
+{# Barre de navigation commune, collée en haut de l'écran (sticky). #}
 <header class="sticky top-0 z-50 bg-white border-b border-gray-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
@@ -17,11 +18,13 @@
             </nav>
 
             <div class="flex items-center gap-2">
+                {# Recherche : envoie ?q=… au catalogue (ProductController::catalog). #}
                 <form action="{{ path('app_catalog') }}" method="get" class="hidden md:flex items-center gap-2">
                     <input type="text" name="q" placeholder="Rechercher..." value="{{ app.request.query.get('q') }}"
                            class="w-48 px-3 py-1.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
                 </form>
 
+                {# Utilisateur connecté : panier et menu du compte ; sinon bouton « Connexion ». #}
                 {% if app.user %}
                     <a href="{{ path('app_cart') }}" class="relative p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
@@ -33,6 +36,7 @@
                             </div>
                             <span class="hidden md:block text-sm font-medium text-gray-700 max-w-24 truncate">{{ app.user.firstName }}</span>
                         </button>
+                        {# Menu déroulant affiché au survol ; les liens vendeur / admin dépendent des rôles. #}
                         <div class="absolute right-0 top-full w-48 bg-white border border-gray-100 rounded-xl shadow-lg py-1 hidden group-hover:block">
                             <a href="{{ path('app_account') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Mon profil</a>
                             <a href="{{ path('app_orders') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Mes commandes</a>

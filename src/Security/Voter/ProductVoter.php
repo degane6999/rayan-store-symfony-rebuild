@@ -24,11 +24,17 @@ class ProductVoter extends Voter
     {
     }
 
+    /**
+     * S'applique à l'attribut PRODUCT_MANAGE, sur un produit existant ou null (création).
+     */
     protected function supports(string $attribute, mixed $subject): bool
     {
         return self::MANAGE === $attribute && ($subject instanceof Product || null === $subject);
     }
 
+    /**
+     * Autorise uniquement les vendeurs et les administrateurs.
+     */
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
         $user = $token->getUser();

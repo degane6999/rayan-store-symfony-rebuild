@@ -6,6 +6,9 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Ligne de panier : un produit et la quantité souhaitée (table « cart_item »).
+ */
 #[ORM\Entity]
 class CartItem
 {
@@ -52,6 +55,11 @@ class CartItem
         return $this->quantity;
     }
 
+    /**
+     * Modifie la quantité de la ligne.
+     *
+     * @throws \InvalidArgumentException si la quantité n'est pas strictement positive
+     */
     public function setQuantity(int $quantity): void
     {
         if ($quantity <= 0) {
@@ -60,6 +68,9 @@ class CartItem
         $this->quantity = $quantity;
     }
 
+    /**
+     * Ajoute $delta unités à la quantité actuelle.
+     */
     public function increaseQuantity(int $delta): void
     {
         $this->setQuantity($this->quantity + $delta);

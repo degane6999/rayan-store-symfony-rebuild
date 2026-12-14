@@ -7,9 +7,17 @@ namespace App\Service;
 use App\Entity\Product;
 use App\Exception\OutOfStockException;
 
+/**
+ * Règles de gestion du stock des produits.
+ *
+ * Centraliser ces opérations permet de les appeler toujours de la même façon
+ * depuis OrderService, à l'intérieur de la transaction et sous verrou.
+ */
 class StockService
 {
     /**
+     * Vérifie que le produit a au moins $quantity unités en stock.
+     *
      * @throws OutOfStockException if fewer than $quantity units are available
      */
     public function assertAvailable(Product $product, int $quantity): void
@@ -19,11 +27,17 @@ class StockService
         }
     }
 
+    /**
+     * Retire $quantity unités du stock (lors d'une commande).
+     */
     public function decrement(Product $product, int $quantity): void
     {
         $product->decrementStock($quantity);
     }
 
+    /**
+     * Remet $quantity unités en stock (lors d'une annulation).
+     */
     public function restore(Product $product, int $quantity): void
     {
         $product->restoreStock($quantity);

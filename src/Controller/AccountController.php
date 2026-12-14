@@ -12,11 +12,17 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * Espace « Mon compte » : consultation, export et suppression des données (RGPD).
+ */
 #[IsGranted('ROLE_USER')]
 class AccountController extends AbstractController
 {
     use AuthenticatedUserTrait;
 
+    /**
+     * Page d'accueil du compte de l'utilisateur connecté.
+     */
     #[Route('/mon-compte', name: 'app_account', methods: ['GET'])]
     public function index(): Response
     {
@@ -63,9 +69,11 @@ class AccountController extends AbstractController
         }
 
         $user = $this->getAppUser();
+        // Efface les données personnelles mais garde la ligne (les commandes y restent rattachées).
         $user->anonymize();
         $em->flush();
 
+        // Déconnexion immédiate puisque le compte n'est plus utilisable.
         $security->logout(false);
         $request->getSession()->invalidate();
 

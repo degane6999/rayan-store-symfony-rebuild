@@ -23,6 +23,11 @@ class PaymentService
     }
 
     /**
+     * Simule un paiement réussi : génère une référence fictive « SIM-XXXXXXXXXXXX »
+     * et marque la commande comme payée (elle passe alors au statut « confirmed »).
+     *
+     * @return string la référence de paiement générée
+     *
      * @throws \DomainException si la commande n'est pas payable (déjà payée, annulée…)
      */
     public function paySimulated(Order $order): string

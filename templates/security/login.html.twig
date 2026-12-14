@@ -3,9 +3,14 @@
 {% block body %}
 <div class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
     <h1 class="text-2xl font-bold font-display mb-6 text-center">Connexion</h1>
+    {# Message d'erreur traduit si la connexion précédente a échoué. #}
     {% if error %}
         <div class="bg-red-50 text-red-700 border border-red-200 rounded-lg px-4 py-3 text-sm mb-4">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
     {% endif %}
+    {#
+       Pas d'attribut action : le formulaire est posté sur /connexion,
+       où LoginFormAuthenticator lit les champs email, password et _csrf_token.
+    #}
     <form method="post" class="space-y-4 bg-white p-6 rounded-2xl border border-gray-100">
         <div>
             <label class="block text-sm font-medium mb-1">Email</label>

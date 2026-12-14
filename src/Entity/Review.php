@@ -7,6 +7,11 @@ namespace App\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Avis client sur un produit (table « review »).
+ *
+ * La contrainte d'unicité empêche un même utilisateur de noter deux fois le même produit.
+ */
 #[ORM\Entity]
 #[ORM\UniqueConstraint(name: 'uniq_review_user_product', columns: ['user_id', 'product_id'])]
 class Review
@@ -24,6 +29,9 @@ class Review
     #[ORM\JoinColumn(nullable: false)]
     private User $user;
 
+    /**
+     * Note de 1 à 5 étoiles.
+     */
     #[ORM\Column(type: Types::SMALLINT)]
     private int $rating;
 
@@ -33,6 +41,9 @@ class Review
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * @throws \InvalidArgumentException si la note n'est pas comprise entre 1 et 5
+     */
     public function __construct(Product $product, User $user, int $rating, string $comment)
     {
         if ($rating < 1 || $rating > 5) {

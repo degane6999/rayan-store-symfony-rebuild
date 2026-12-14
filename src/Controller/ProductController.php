@@ -15,10 +15,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
+/**
+ * Catalogue public, fiches produits et dépôt d'avis.
+ */
 class ProductController extends AbstractController
 {
     use AuthenticatedUserTrait;
 
+    /**
+     * Catalogue : recherche (?q=), filtre par catégorie (?category=slug) ou derniers produits.
+     */
     #[Route('/catalogue', name: 'app_catalog', methods: ['GET'])]
     public function catalog(Request $request, ProductRepository $products, CategoryRepository $categories): Response
     {
@@ -40,6 +46,9 @@ class ProductController extends AbstractController
         ]);
     }
 
+    /**
+     * Fiche détaillée d'un produit.
+     */
     #[Route('/produit/{slug}', name: 'app_product_show', methods: ['GET'])]
     public function show(string $slug, ProductRepository $products): Response
     {
@@ -51,6 +60,9 @@ class ProductController extends AbstractController
         return $this->render('product/show.html.twig', ['product' => $product]);
     }
 
+    /**
+     * Enregistre l'avis d'un client sur un produit.
+     */
     #[Route('/produit/{slug}/avis', name: 'app_product_review', methods: ['POST'])]
     #[IsGranted('ROLE_USER')]
     public function addReview(
@@ -70,6 +82,7 @@ class ProductController extends AbstractController
         }
 
         $user = $this->getAppUser();
+        // Seuls les clients ayant réellement acheté le produit peuvent le noter (« achat vérifié »).
         if (!$orders->hasPurchased($user, $product)) {
             $this->addFlash('error', 'Vous devez avoir acheté ce produit pour laisser un avis.');
 
